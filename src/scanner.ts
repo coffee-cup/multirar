@@ -1,8 +1,10 @@
-import { readdir, stat } from 'fs/promises';
-import { join, basename, dirname } from 'path';
-import type { RarArchive } from './types';
+import { readdir, stat } from "fs/promises";
+import { join, basename, dirname } from "path";
+import type { RarArchive } from "./types";
 
-export async function scanForArchives(directory: string): Promise<RarArchive[]> {
+export async function scanForArchives(
+  directory: string
+): Promise<RarArchive[]> {
   const archives: RarArchive[] = [];
   const processedDirs = new Set<string>();
 
@@ -14,9 +16,9 @@ export async function scanForArchives(directory: string): Promise<RarArchive[]> 
 
       if (entry.isDirectory()) {
         await scanDirectory(fullPath);
-      } else if (entry.isFile() && entry.name.endsWith('.rar')) {
+      } else if (entry.isFile() && entry.name.endsWith(".rar")) {
         const archiveDir = dirname(fullPath);
-        
+
         if (processedDirs.has(archiveDir)) {
           continue;
         }
@@ -34,20 +36,22 @@ export async function scanForArchives(directory: string): Promise<RarArchive[]> 
   return archives;
 }
 
-async function detectMultipartArchive(rarFile: string): Promise<RarArchive | null> {
+async function detectMultipartArchive(
+  rarFile: string
+): Promise<RarArchive | null> {
   const dir = dirname(rarFile);
-  const baseName = basename(rarFile, '.rar');
-  
+  const baseName = basename(rarFile, ".rar");
+
   const entries = await readdir(dir);
-  
+
   const partFiles = entries
-    .filter(entry => {
+    .filter((entry) => {
       const partRegex = new RegExp(`^${escapeRegExp(baseName)}\\.r\\d{2,}$`);
       return partRegex.test(entry);
     })
     .sort((a, b) => {
-      const numA = parseInt(a.match(/\.r(\d+)$/)?.[1] || '0');
-      const numB = parseInt(b.match(/\.r(\d+)$/)?.[1] || '0');
+      const numA = parseInt(a.match(/\.r(\d+)$/)?.[1] || "0");
+      const numB = parseInt(b.match(/\.r(\d+)$/)?.[1] || "0");
       return numA - numB;
     });
 
@@ -72,11 +76,11 @@ async function detectMultipartArchive(rarFile: string): Promise<RarArchive | nul
     name: baseName,
     basePath: dir,
     mainFile: rarFile,
-    partFiles: partFiles.map(f => join(dir, f)),
-    totalSize
+    partFiles: partFiles.map((f) => join(dir, f)),
+    totalSize,
   };
 }
 
 function escapeRegExp(string: string): string {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
