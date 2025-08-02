@@ -22,7 +22,12 @@ go build -o multirar
 
 ### Prerequisites
 - Go 1.21 or higher
-- `unrar` command-line tool installed and available in PATH
+- `unar` command-line tool installed and available in PATH
+  - **macOS**: `brew install unar`
+  - **Ubuntu/Debian**: `apt-get install unar`
+  - **CentOS/RHEL**: `yum install unar` or `dnf install unar`
+  - **Arch Linux**: `pacman -S unarchiver`
+  - **Windows**: Download from [The Unarchiver website](https://theunarchiver.com/command-line)
 
 ## Usage
 
@@ -56,7 +61,7 @@ go build -o multirar
 ## Requirements
 
 - Go 1.21+ (for building from source)
-- `unrar` command-line utility
+- `unar` command-line utility (from The Unarchiver)
 - Read/write permissions for the target directory
 
 ## Why Go?
@@ -71,3 +76,24 @@ This Go rewrite provides:
 - Proper signal handling and graceful shutdown
 - Better performance with native compilation
 - No runtime dependencies
+
+## Troubleshooting
+
+### "unar command not found" Error
+
+If you get an error about `unar` not being found, you need to install The Unarchiver command-line tools:
+
+```bash
+# macOS
+brew install unar
+
+# Verify installation
+which unar
+unar --help
+```
+
+### Alternative RAR Tools
+
+If `unar` is not available on your system, you could also try:
+- `unrar` (requires RARLAB's official unrar)
+- Modify the extractor code to use your preferred RAR extraction tool

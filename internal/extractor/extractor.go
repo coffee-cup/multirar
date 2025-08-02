@@ -86,33 +86,33 @@ func (e *Extractor) extractSingleArchive(ctx context.Context, archive *internal.
 		}
 	}
 
-	// Check if unrar is available
-	if _, err := exec.LookPath("unrar"); err != nil {
+	// Check if unar is available
+	if _, err := exec.LookPath("unar"); err != nil {
 		return &internal.ExtractionResult{
 			Archive:  archive,
 			Success:  false,
-			Error:    fmt.Errorf("unrar command not found: %w", err),
+			Error:    fmt.Errorf("unar command not found: %w", err),
 			Duration: time.Since(start),
 		}
 	}
 
-	// Build unrar command
-	// x: extract with full path
-	// -o+: overwrite existing files
-	// -y: assume yes to all queries
-	cmd := exec.CommandContext(ctx, "unrar", "x", "-o+", "-y", archive.MainFile, targetDir)
+	// Build unar command
+	// -output-directory (-o): specify output directory
+	// -force-overwrite (-f): overwrite existing files
+	// -no-directory (-D): don't create containing directory
+	cmd := exec.CommandContext(ctx, "unar", "-o", targetDir, "-f", "-D", archive.MainFile)
 
 	// Capture output for error messages
 	output, err := cmd.CombinedOutput()
 
 	if err != nil {
-		// Check for common error patterns
+		// Check for common error patterns in unar output
 		outputStr := string(output)
 		var extractErr error
 
-		if strings.Contains(outputStr, "password") || strings.Contains(outputStr, "encrypted") {
+		if strings.Contains(outputStr, "password") || strings.Contains(outputStr, "encrypted") || strings.Contains(outputStr, "Wrong password") {
 			extractErr = fmt.Errorf("archive is password protected")
-		} else if strings.Contains(outputStr, "CRC failed") || strings.Contains(outputStr, "corrupt") {
+		} else if strings.Contains(outputStr, "corrupted") || strings.Contains(outputStr, "damaged") || strings.Contains(outputStr, "invalid") {
 			extractErr = fmt.Errorf("archive is corrupted")
 		} else if ctx.Err() != nil {
 			extractErr = fmt.Errorf("extraction cancelled")
@@ -132,11 +132,16 @@ func (e *Extractor) extractSingleArchive(ctx context.Context, archive *internal.
 	var extractedFiles []string
 	lines := strings.Split(string(output), "\n")
 	for _, line := range lines {
-		if strings.HasPrefix(line, "Extracting") || strings.Contains(line, "OK") {
-			// Try to parse file name from output
-			parts := strings.Fields(line)
-			if len(parts) > 1 {
-				extractedFiles = append(extractedFiles, parts[1])
+		// unar output format: "  filename.ext  (xxxxx bytes)... OK." or just the filename
+		line = strings.TrimSpace(line)
+		if line != "" && !strings.HasPrefix(line, "Checking") && !strings.HasPrefix(line, "Creating") {
+			// Remove size info if present: "filename (12345 bytes)... OK."
+			if idx := strings.Index(line, " ("); idx > 0 {
+				filename := line[:idx]
+				extractedFiles = append(extractedFiles, filepath.Join(targetDir, filename))
+			} else if !strings.Contains(line, "Archive:") && !strings.Contains(line, "...") {
+				// Simple filename
+				extractedFiles = append(extractedFiles, filepath.Join(targetDir, line))
 			}
 		}
 	}

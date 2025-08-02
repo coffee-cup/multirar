@@ -43,10 +43,10 @@ The codebase follows Go's standard project layout with clear separation of conce
 
 - **Multipart Detection**: Archives are identified by finding `.rar` files with corresponding `.r00`, `.r01` parts in the same directory using regex
 - **Parallel Processing**: Uses worker pool pattern with goroutines and channels for true concurrent extraction (default: 3 workers)
-- **Error Handling**: Password-protected and corrupted archives are gracefully handled by parsing `unrar` command output
+- **Error Handling**: Password-protected and corrupted archives are gracefully handled by parsing `unar` command output
 - **Output Location**: Files are extracted to the parent directory of where the subdirectories are located
 - **Signal Handling**: Proper SIGINT/SIGTERM handling with context cancellation for graceful shutdown
-- **External Dependency**: Uses system `unrar` command via `exec.Command` for actual extraction
+- **External Dependency**: Uses system `unar` command (from The Unarchiver) via `exec.Command` for actual extraction
 
 ## Go Project Structure
 
