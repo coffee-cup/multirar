@@ -14,6 +14,7 @@ A high-performance CLI tool for extracting multipart RAR archives from subdirect
 ## Installation
 
 ### From Source
+
 ```bash
 git clone <repository>
 cd multirar
@@ -21,6 +22,7 @@ go build -o multirar
 ```
 
 ### Prerequisites
+
 - Go 1.21 or higher
 - `unar` command-line tool installed and available in PATH
   - **macOS**: `brew install unar`
@@ -55,7 +57,7 @@ go build -o multirar
 ## Options
 
 - `-p, --max-parallel int`: Maximum number of parallel extractions (default: 3)
-- `-v, --verbose`: Enable verbose output  
+- `-v, --verbose`: Enable verbose output
 - `--dry-run`: Preview what would be extracted without actually extracting
 
 ## Requirements
@@ -63,19 +65,6 @@ go build -o multirar
 - Go 1.21+ (for building from source)
 - `unar` command-line utility (from The Unarchiver)
 - Read/write permissions for the target directory
-
-## Why Go?
-
-The original TypeScript/Bun version had issues with:
-- Event loop blocking during extraction
-- Poor Ctrl+C signal handling
-- No true parallelism
-
-This Go rewrite provides:
-- True concurrent extraction with goroutines
-- Proper signal handling and graceful shutdown
-- Better performance with native compilation
-- No runtime dependencies
 
 ## Troubleshooting
 
@@ -95,5 +84,6 @@ unar --help
 ### Alternative RAR Tools
 
 If `unar` is not available on your system, you could also try:
+
 - `unrar` (requires RARLAB's official unrar)
 - Modify the extractor code to use your preferred RAR extraction tool
