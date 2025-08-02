@@ -4,48 +4,58 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Multirar is a Bun-based CLI tool for extracting multipart RAR archives. It scans directories recursively, detects multipart archives (`.rar` with `.r00`, `.r01`, etc.), and extracts them in parallel.
+Multirar is a Go-based CLI tool for extracting multipart RAR archives. It scans directories recursively, detects multipart archives (`.rar` with `.r00`, `.r01`, etc.), and extracts them in parallel using goroutines.
 
 ## Commands
 
 ```bash
-# Install dependencies
-bun install
+# Build the application
+go build -o multirar
 
 # Run the CLI tool
-bun run src/index.ts /path/to/directory
-
-# Development with watch mode
-bun dev /path/to/directory
-
-# Type checking
-bun run check
+./multirar /path/to/directory
 
 # Run with options
-bun run src/index.ts /path/to/directory --max-parallel 5 --dry-run
+./multirar /path/to/directory --max-parallel 5 --dry-run
+
+# Test compilation
+go build
+
+# Format code
+go fmt ./...
+
+# Run tests (when available)
+go test ./...
 ```
 
 ## Architecture
 
-The codebase follows a modular architecture with clear separation of concerns:
+The codebase follows Go's standard project layout with clear separation of concerns:
 
-- **Entry Point**: `src/index.ts` initializes the CLI using Commander
-- **CLI Layer**: `src/cli.ts` handles argument parsing, validation, and orchestrates the extraction process
-- **Scanner Module**: `src/scanner.ts` recursively scans directories and detects multipart RAR archives using pattern matching
-- **Extractor Module**: `src/extractor.ts` manages parallel extraction using `p-limit` and the `node-unrar-js` library
-- **Progress Reporter**: `src/progress.ts` provides real-time feedback using `ora` spinner and `chalk` for terminal formatting
-- **Type Definitions**: `src/types.ts` contains all TypeScript interfaces for type safety
+- **Entry Point**: `main.go` initializes the CLI using Cobra
+- **CLI Layer**: `cmd/root.go` handles argument parsing, validation, signal handling, and orchestrates the extraction process
+- **Scanner Module**: `internal/scanner/scanner.go` recursively scans directories and detects multipart RAR archives using regex pattern matching
+- **Extractor Module**: `internal/extractor/extractor.go` manages parallel extraction using worker pool pattern with goroutines and channels
+- **Progress Reporter**: `internal/progress/progress.go` provides real-time feedback with concurrent-safe progress updates
+- **Type Definitions**: `internal/types.go` contains all Go structs and interfaces
 
 ## Key Implementation Details
 
-- **Multipart Detection**: Archives are identified by finding `.rar` files with corresponding `.r00`, `.r01` parts in the same directory
-- **Parallel Processing**: Extraction concurrency is controlled via `p-limit` (default: 3 concurrent extractions)
-- **Error Handling**: Password-protected and corrupted archives are gracefully skipped with appropriate warnings
-- **Output Location**: Files are extracted to the parent directory of where the subdirectories are located, not within the subdirectories themselves
+- **Multipart Detection**: Archives are identified by finding `.rar` files with corresponding `.r00`, `.r01` parts in the same directory using regex
+- **Parallel Processing**: Uses worker pool pattern with goroutines and channels for true concurrent extraction (default: 3 workers)
+- **Error Handling**: Password-protected and corrupted archives are gracefully handled by parsing `unrar` command output
+- **Output Location**: Files are extracted to the parent directory of where the subdirectories are located
+- **Signal Handling**: Proper SIGINT/SIGTERM handling with context cancellation for graceful shutdown
+- **External Dependency**: Uses system `unrar` command via `exec.Command` for actual extraction
 
-## TypeScript Configuration
+## Go Project Structure
 
-The project uses strict TypeScript with:
-- `verbatimModuleSyntax`: Requires explicit `type` imports
-- `noEmit`: TypeScript is used only for type checking, Bun handles execution
-- Module resolution: `bundler` mode for Bun compatibility
+- **cmd/**: Command-line interface and application entry points
+- **internal/**: Private application and library code
+- **main.go**: Application entry point
+- **go.mod**: Module dependencies and Go version
+
+## Dependencies
+
+- `github.com/spf13/cobra`: CLI framework for command-line interface
+- Standard library only for core functionality (no external extraction libraries)
